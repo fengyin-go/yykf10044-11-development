@@ -63,6 +63,36 @@ npm run build
 | 冠幅测量 | `canopy` | 冠幅测量 | 测量日期、东西冠幅、南北冠幅 |
 | 采种记录 | `seed` | 采种记录 | 采集日期、母树编号、种子数量 |
 
+### 采种交割台账（独立子系统）
+
+侧边栏「采种交割台账」（路由 `/seed-handover`）实现分袋手机交割与供苗验收闭环，
+代码独立于通用模块：
+
+- 领域规则（纯函数状态机）：`frontend/src/domain/seed-handover/logic.ts`
+- 类型定义：`frontend/src/domain/seed-handover/types.ts`
+- 持久化：`frontend/src/data/handover-store.ts`（localStorage 键
+  `nursery-marker:seed-handover`，与通用记录分键存放）
+- 本地服务：`frontend/src/api/handover-service.ts`
+- 页面：`frontend/src/views/SeedHandoverView.vue`
+
+业务约定：
+
+- 三个角色账号（原采集人、接班人、验收人）各自登录，动作按角色鉴权；
+- 采集人用母树批次交割单办理分袋实交，双方各持凭据，只有接班人可持单送验；
+- 供苗端验收权限只给验收人，登记点收粒、隔离粒与出库去向，点收+隔离须等于实交；
+- 验收联补传才回写采种交割台账，同一张双方签认凭据重复回传只入账一次；
+- 原采集人可查旧交割但无权改动验收数量；撤回不锁定、不转走、不改记袋外颗粒；
+- 已下发育苗的颗粒不回到采集人可交割份额，隔离粒未实际回交前仍由接班人保管。
+
+M22 端到端场景（40 粒实交 → 36 点收/4 隔离且台账未收到 → 撤回申请 → 61 粒被拒、
+60 粒另办成功 → 验收联补传两遍只入账一次 → 逐项核对归属）可直接运行：
+
+```bash
+cd frontend
+npm run scenario
+```
+
+
 ## 约定
 
 - 所有模块共享 `frontend/src/views/WorkbenchView.vue|tsx`，读写统一走
